@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¿Cuánto valdría mi inversión?</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        :root {
+            --bg: #07091a;
+            --bg2: #0d1124;
+            --surface: rgba(255,255,255,0.035);
+            --surface2: rgba(255,255,255,0.06);
+            --border: rgba(255,255,255,0.07);
+            --border2: rgba(255,255,255,0.12);
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --muted2: #94a3b8;
+            --green: #22c55e;
+            --green-bg: rgba(34,197,94,0.12);
+            --red: #ef4444;
+            --red-bg: rgba(239,68,68,0.12);
+            --accent: #6366f1;
+            --accent2: #818cf8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            padding: 2.5rem 1rem 4rem;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99,102,241,0.12), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(139,92,246,0.06), transparent);
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        /* ── Header ── */
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        header .eyebrow {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent2);
+            margin-bottom: 0.75rem;
+        }
+
+        header h1 {
+            font-size: clamp(1.6rem, 4vw, 2.4rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #c7d2fe 0%, #a78bfa 50%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.1;
+        }
+
+        header p {
+            color: var(--muted2);
+            margin-top: 0.6rem;
+            font-size: 0.95rem;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .card-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 1.25rem;
+        }
+
+        /* ── Form ── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1fr 1fr;
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (max-width: 760px) {
+            .form-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            margin-bottom: 0.5rem;
+        }
+
+        input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-family: inherit;
+            font-weight: 500;
+            transition: border-color 0.18s, box-shadow 0.18s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.5) brightness(1.5);
+            cursor: pointer;
+        }
+
+        /* ── Chips ── */
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 0.6rem;
+        }
+
+        .chip {
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            padding: 0.25rem 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            color: var(--muted2);
+            transition: all 0.15s;
+            user-select: none;
+        }
+
+        .chip:hover {
+            background: rgba(99,102,241,0.2);
+            border-color: rgba(99,102,241,0.5);
+            color: var(--accent2);
+        }
+
+        /* ── Button ── */
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 0.9rem;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 700;
+            font-family: inherit;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            transition: opacity 0.18s, transform 0.1s, box-shadow 0.18s;
+            box-shadow: 0 4px 20px rgba(99,102,241,0.35);
+        }
+
+        .btn:hover { opacity: 0.92; box-shadow: 0 6px 28px rgba(99,102,241,0.45); }
+        .btn:active { transform: scale(0.99); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+        /* ── Loading ── */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--muted2);
+        }
+
+        .spinner {
+            width: 2rem;
+            height: 2rem;
+            border: 2.5px solid var(--border2);
+            border-top-color: var(--accent2);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Error ── */
+        .error-box {
+            background: rgba(239,68,68,0.08);
+            border: 1px solid rgba(239,68,68,0.25);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            color: #fca5a5;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        /* ── Metrics ── */
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (min-width: 500px) {
+            .metrics { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (min-width: 700px) {
+            .metrics { grid-template-columns: repeat(5, 1fr); }
+        }
+
+        .metric {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.25rem 1rem;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.67rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .metric-sub {
+            font-size: 0.72rem;
+            color: var(--muted);
+            margin-top: 0.25rem;
+        }
+
+        .positive { color: var(--green); }
+        .negative { color: var(--red); }
+        .neutral  { color: var(--text); }
+
+        .metric.positive-bg { border-color: rgba(34,197,94,0.2); background: var(--green-bg); }
+        .metric.negative-bg { border-color: rgba(239,68,68,0.2); background: var(--red-bg); }
+
+        /* ── Chart ── */
+        .chart-wrap {
+            position: relative;
+            height: 280px;
+        }
+
+        /* ── Footer info ── */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-badge {
+            background: rgba(99,102,241,0.12);
+            border: 1px solid rgba(99,102,241,0.2);
+            border-radius: 6px;
+            padding: 0.25rem 0.65rem;
+            font-size: 0.75rem;
+            color: var(--accent2);
+            font-weight: 500;
+        }
+
+        .info-note {
+            font-size: 0.72rem;
+            color: var(--muted);
+        }
+
+        .hidden { display: none; }
+
+        /* ── Cómo funciona ── */
+        .how-card {
+            margin-top: 1.25rem;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .how-card summary {
+            padding: 1rem 1.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--muted2);
+            cursor: pointer;
+            user-select: none;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: color 0.15s;
+        }
+
+        .how-card summary::-webkit-details-marker { display: none; }
+
+        .how-card summary::before {
+            content: '›';
+            font-size: 1.1rem;
+            transition: transform 0.2s;
+            display: inline-block;
+        }
+
+        .how-card[open] summary::before { transform: rotate(90deg); }
+        .how-card[open] summary { color: var(--text); }
+
+        .how-body {
+            padding: 0 1.5rem 1.5rem;
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .how-section { display: grid; gap: 0.6rem; }
+
+        .how-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--accent2);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .how-body p {
+            font-size: 0.85rem;
+            color: var(--muted2);
+            line-height: 1.6;
+        }
+
+        .formula {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border2);
+            border-radius: 10px;
+            padding: 0.9rem 1.1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.82rem;
+            color: #c4b5fd;
+            line-height: 1.8;
+        }
+
+        .how-example { font-style: italic; }
+
+        .how-table { display: grid; gap: 0.4rem; }
+
+        .how-row {
+            display: flex;
+            align-items: baseline;
+            gap: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .how-metric {
+            color: var(--text);
+            font-weight: 600;
+            min-width: 90px;
+        }
+
+        .how-formula-inline {
+            font-family: 'Courier New', monospace;
+            color: #c4b5fd;
+            font-size: 0.8rem;
+        }
+
+        .how-note {
+            font-size: 0.78rem !important;
+            color: var(--muted) !important;
+            font-style: italic;
+        }
+
+        .how-list {
+            list-style: none;
+            display: grid;
+            gap: 0.35rem;
+        }
+
+        .how-list li {
+            font-size: 0.85rem;
+            color: var(--muted2);
+            padding-left: 1rem;
+            position: relative;
+        }
+
+        .how-list li::before {
+            content: '·';
+            position: absolute;
+            left: 0;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <header>
+        <div class="eyebrow">US Stock Market</div>
+        <h1>¿Cuánto valdría mi inversión hoy?</h1>
+        <p>Selecciona un ticker, cuándo invertiste y cuánto — calcula el resultado real.</p>
+    </header>
+
+    <!-- Form -->
+    <div class="card">
+        <div class="form-grid">
+            <div class="field">
+                <label>Ticker</label>
+                <input type="text" id="ticker" value="AAPL" placeholder="AAPL, MSFT, SPY…"
+                       autocomplete="off" spellcheck="false" />
+                <div class="chips">
+                    <span class="chip" onclick="setTicker('SPY')">SPY</span>
+                    <span class="chip" onclick="setTicker('QQQ')">QQQ</span>
+                    <span class="chip" onclick="setTicker('AAPL')">AAPL</span>
+                    <span class="chip" onclick="setTicker('MSFT')">MSFT</span>
+                    <span class="chip" onclick="setTicker('NVDA')">NVDA</span>
+                    <span class="chip" onclick="setTicker('TSLA')">TSLA</span>
+                    <span class="chip" onclick="setTicker('GOOGL')">GOOGL</span>
+                    <span class="chip" onclick="setTicker('AMZN')">AMZN</span>
+                    <span class="chip" onclick="setTicker('META')">META</span>
+                    <span class="chip" onclick="setTicker('BRK-B')">BRK-B</span>
+                    <span class="chip" onclick="setTicker('GLD')">GLD</span>
+                    <span class="chip" onclick="setTicker('VTI')">VTI</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Fecha de inversión</label>
+                <input type="date" id="startDate" value="2020-01-01" min="2000-01-01" />
+                <div class="chips">
+                    <span class="chip" onclick="setYearsAgo(1)">1 año</span>
+                    <span class="chip" onclick="setYearsAgo(3)">3 años</span>
+                    <span class="chip" onclick="setYearsAgo(5)">5 años</span>
+                    <span class="chip" onclick="setYearsAgo(10)">10 años</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Capital inicial (USD)</label>
+                <input type="number" id="amount" value="10000" min="0" step="100" />
+                <div class="chips">
+                    <span class="chip" onclick="setAmount(1000)">$1K</span>
+                    <span class="chip" onclick="setAmount(5000)">$5K</span>
+                    <span class="chip" onclick="setAmount(10000)">$10K</span>
+                    <span class="chip" onclick="setAmount(50000)">$50K</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Aporte mensual (USD)</label>
+                <input type="number" id="monthly" value="0" min="0" step="50" placeholder="0 = solo lump sum" />
+                <div class="chips">
+                    <span class="chip" onclick="setMonthly(0)">$0</span>
+                    <span class="chip" onclick="setMonthly(100)">$100</span>
+                    <span class="chip" onclick="setMonthly(500)">$500</span>
+                    <span class="chip" onclick="setMonthly(1000)">$1K</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn" id="calcBtn" onclick="calculate()">Calcular</button>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="loading hidden">
+        <div class="spinner"></div>
+        <div>Consultando datos de mercado…</div>
+    </div>
+
+    <!-- Error -->
+    <div id="errorBox" class="error-box hidden"></div>
+
+    <!-- Results -->
+    <div id="results" class="hidden">
+        <div class="metrics">
+            <div class="metric" id="m-current">
+                <div class="metric-label">Valor actual</div>
+                <div class="metric-value neutral" id="v-current">—</div>
+                <div class="metric-sub" id="s-current"></div>
+            </div>
+            <div class="metric" id="m-invested">
+                <div class="metric-label">Total invertido</div>
+                <div class="metric-value neutral" id="v-invested">—</div>
+                <div class="metric-sub" id="s-invested"></div>
+            </div>
+            <div class="metric" id="m-gain">
+                <div class="metric-label">Ganancia / Pérdida</div>
+                <div class="metric-value" id="v-gain">—</div>
+                <div class="metric-sub" id="s-gain"></div>
+            </div>
+            <div class="metric" id="m-return">
+                <div class="metric-label">Retorno total</div>
+                <div class="metric-value" id="v-return">—</div>
+                <div class="metric-sub" id="s-return"></div>
+            </div>
+            <div class="metric" id="m-cagr">
+                <div class="metric-label">CAGR anual</div>
+                <div class="metric-value" id="v-cagr">—</div>
+                <div class="metric-sub" id="s-cagr"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="info-row">
+                <span class="info-badge" id="chartLabel">—</span>
+                <span class="info-note">Precios ajustados por splits y dividendos</span>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cómo funciona -->
+    <details class="how-card">
+        <summary>¿Cómo funciona el cálculo?</summary>
+        <div class="how-body">
+
+            <div class="how-section">
+                <div class="how-title">Sin aporte mensual — Lump sum</div>
+                <p>Simula que compraste todas las acciones en la fecha inicial y las mantuviste hasta hoy.</p>
+                <div class="formula">
+                    shares = capital_inicial ÷ precio_inicial<br>
+                    valor_hoy = shares × precio_hoy
+                </div>
+                <p class="how-example">Ejemplo: $10,000 en AAPL cuando valía $75 → 133 shares. Si hoy vale $200 → <strong>$26,600</strong>.</p>
+            </div>
+
+            <div class="how-section">
+                <div class="how-title">Con aporte mensual — DCA (Dollar Cost Averaging)</div>
+                <p>Cada primer día hábil de cada mes se suma el aporte comprando shares al precio de ese momento.</p>
+                <div class="formula">
+                    Mes 1 &nbsp;→ shares += capital_inicial ÷ precio_mes_1<br>
+                    Mes 2 &nbsp;→ shares += aporte_mensual ÷ precio_mes_2<br>
+                    Mes 3 &nbsp;→ shares += aporte_mensual ÷ precio_mes_3<br>
+                    ···<br>
+                    Hoy &nbsp;&nbsp;&nbsp;→ valor = shares_total × precio_hoy
+                </div>
+                <p>Cuando el precio cae comprás más shares por el mismo dinero — esa es la ventaja del DCA.</p>
+            </div>
+
+            <div class="how-section">
+                <div class="how-title">Métricas</div>
+                <div class="how-table">
+                    <div class="how-row"><span class="how-metric">Ganancia</span><span class="how-formula-inline">valor_hoy − total_invertido</span></div>
+                    <div class="how-row"><span class="how-metric">Retorno %</span><span class="how-formula-inline">ganancia ÷ total_invertido × 100</span></div>
+                    <div class="how-row"><span class="how-metric">CAGR</span><span class="how-formula-inline">(valor_hoy ÷ total_invertido) ^ (1 ÷ años) − 1</span></div>
+                </div>
+                <p class="how-note">Con DCA el CAGR es aproximado: usa el total invertido como base, sin ponderar por el momento de cada aporte.</p>
+            </div>
+
+            <div class="how-section">
+                <div class="how-title">Lo que no incluye</div>
+                <ul class="how-list">
+                    <li>Dividendos en efectivo (yfinance ajusta splits pero no reinversión de dividendos)</li>
+                    <li>Impuestos sobre ganancias de capital</li>
+                    <li>Inflación — los retornos son nominales</li>
+                    <li>Comisiones de broker</li>
+                </ul>
+            </div>
+
+        </div>
+    </details>
+
+</div>
+
+<script>
+let chartInstance = null;
+
+/* ── Helpers ── */
+const $ = id => document.getElementById(id);
+
+function fmtUSD(n) {
+    return new Intl.NumberFormat('en-US', {
+        style: 'currency', currency: 'USD',
+        maximumFractionDigits: n >= 1000 ? 0 : 2,
+    }).format(n);
+}
+
+function fmtPct(n) {
+    return (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+}
+
+function setTicker(t)  { $('ticker').value  = t; }
+function setAmount(a)  { $('amount').value  = a; }
+function setMonthly(a) { $('monthly').value = a; }
+
+function setYearsAgo(y) {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - y);
+    $('startDate').value = d.toISOString().split('T')[0];
+}
+
+/* ── Ticker input: force uppercase ── */
+$('ticker').addEventListener('input', function () {
+    const pos = this.selectionStart;
+    this.value = this.value.toUpperCase();
+    this.setSelectionRange(pos, pos);
+});
+
+$('ticker').addEventListener('keydown', e => e.key === 'Enter' && calculate());
+
+/* ── Fetch via local yfinance API ── */
+async function fetchStock(ticker, startStr, endStr) {
+    const days     = (new Date(endStr) - new Date(startStr)) / 86400000;
+    const interval = days > 365 * 3 ? '1mo' : days > 90 ? '1wk' : '1d';
+    const params   = new URLSearchParams({ ticker, start: startStr, end: endStr, interval });
+    const r        = await fetch(`/api/stock?${params}`);
+    const json     = await r.json();
+    if (!r.ok) throw new Error(json.error || `Error HTTP ${r.status}`);
+    return { ...json, interval };
+}
+
+/* ── DCA: calcula shares y valor del portfolio punto a punto ── */
+function calcDCA(pts, initialAmount, monthlyContrib) {
+    let shares       = initialAmount > 0 ? initialAmount / pts[0].c : 0;
+    let totalInvested = initialAmount;
+    const portfolioValues  = [+(shares * pts[0].c).toFixed(2)];
+    const cumulativeInvested = [totalInvested];
+
+    let lastMonth = new Date(pts[0].t * 1000).getMonth();
+    let lastYear  = new Date(pts[0].t * 1000).getFullYear();
+
+    for (let i = 1; i < pts.length; i++) {
+        const d = new Date(pts[i].t * 1000);
+        const m = d.getMonth();
+        const y = d.getFullYear();
+
+        if (monthlyContrib > 0 && (m !== lastMonth || y !== lastYear)) {
+            shares        += monthlyContrib / pts[i].c;
+            totalInvested += monthlyContrib;
+            lastMonth = m;
+            lastYear  = y;
+        }
+
+        portfolioValues.push(+(shares * pts[i].c).toFixed(2));
+        cumulativeInvested.push(totalInvested);
+    }
+
+    return { portfolioValues, cumulativeInvested, totalInvested };
+}
+
+/* ── Main ── */
+async function calculate() {
+    const ticker  = $('ticker').value.trim().toUpperCase();
+    const startStr = $('startDate').value;
+    const amount   = parseFloat($('amount').value)  || 0;
+    const monthly  = parseFloat($('monthly').value) || 0;
+
+    if (!ticker)                    return showError('Ingresa un ticker (ej. AAPL).');
+    if (!startStr)                  return showError('Selecciona una fecha de inversión.');
+    if (amount <= 0 && monthly <= 0) return showError('Ingresa un capital inicial o un aporte mensual.');
+
+    const startDate = new Date(startStr + 'T12:00:00');
+    const today     = new Date();
+    const endStr    = today.toISOString().split('T')[0];
+    if (startDate >= today) return showError('La fecha de inversión debe ser en el pasado.');
+
+    showLoading();
+
+    try {
+        const { timestamps, closes, interval } = await fetchStock(ticker, startStr, endStr);
+
+        const pts = timestamps.map((t, i) => ({ t, c: closes[i] }))
+                              .filter(p => p.c != null && !isNaN(p.c));
+
+        if (pts.length < 2) throw new Error('Datos insuficientes. Prueba con una ventana más amplia.');
+
+        const { portfolioValues, cumulativeInvested, totalInvested } = calcDCA(pts, amount, monthly);
+
+        const currentValue = portfolioValues[portfolioValues.length - 1];
+        const gain         = currentValue - totalInvested;
+        const retPct       = totalInvested > 0 ? (gain / totalInvested) * 100 : 0;
+        const years        = (today - startDate) / (365.25 * 86400 * 1000);
+        const cagr         = totalInvested > 0
+            ? (Math.pow(currentValue / totalInvested, 1 / years) - 1) * 100
+            : 0;
+        const isPos = gain >= 0;
+
+        // ── Metrics ──
+        $('v-current').textContent = fmtUSD(currentValue);
+        $('v-current').className   = 'metric-value neutral';
+        $('s-current').textContent = `hoy, ${new Date().toLocaleDateString('es-ES', {month:'short', year:'numeric'})}`;
+
+        $('v-invested').textContent = fmtUSD(totalInvested);
+        $('v-invested').className   = 'metric-value neutral';
+        $('s-invested').textContent = monthly > 0
+            ? `inicial + ${Math.round(years * 12)} aportes`
+            : 'lump sum';
+
+        $('v-gain').textContent  = (isPos ? '+' : '') + fmtUSD(gain);
+        $('v-gain').className    = 'metric-value ' + (isPos ? 'positive' : 'negative');
+        $('s-gain').textContent  = isPos ? 'ganancia neta' : 'pérdida neta';
+        $('m-gain').className    = 'metric ' + (isPos ? 'positive-bg' : 'negative-bg');
+
+        $('v-return').textContent = fmtPct(retPct);
+        $('v-return').className   = 'metric-value ' + (isPos ? 'positive' : 'negative');
+        $('s-return').textContent = `en ${years.toFixed(1)} años`;
+
+        $('v-cagr').textContent  = fmtPct(cagr);
+        $('v-cagr').className    = 'metric-value ' + (cagr >= 0 ? 'positive' : 'negative');
+        $('s-cagr').textContent  = monthly > 0 ? 'aprox. anualizado' : 'retorno anualizado';
+
+        // ── Chart ──
+        const labels = pts.map(p => {
+            const d   = new Date(p.t * 1000);
+            const opt = (interval === '1d')
+                ? { year: 'numeric', month: 'short', day: 'numeric' }
+                : { year: 'numeric', month: 'short' };
+            return d.toLocaleDateString('es-ES', opt);
+        });
+
+        const lineColor = isPos ? '#22c55e' : '#ef4444';
+        const fillColor = isPos ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)';
+
+        $('chartLabel').textContent =
+            `${ticker}  ·  ${startStr} → hoy  ·  ${pts.length} puntos  ·  ${interval}` +
+            (monthly > 0 ? `  ·  DCA ${fmtUSD(monthly)}/mes` : '');
+
+        if (chartInstance) chartInstance.destroy();
+
+        const ctx = $('chart').getContext('2d');
+        const pr  = pts.length > 150 ? 0 : pts.length > 60 ? 1.5 : 3;
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: 'Valor del portfolio',
+                        data: portfolioValues,
+                        borderColor: lineColor,
+                        backgroundColor: fillColor,
+                        borderWidth: 2,
+                        pointRadius: pr,
+                        pointHoverRadius: 5,
+                        fill: true,
+                        tension: 0.35,
+                        order: 1,
+                    },
+                    {
+                        label: 'Total invertido',
+                        data: cumulativeInvested,
+                        borderColor: 'rgba(148,163,184,0.5)',
+                        borderWidth: 1.5,
+                        borderDash: [6, 4],
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0,
+                        order: 2,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 12, padding: 14 }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(13,17,36,0.95)',
+                        borderColor: 'rgba(255,255,255,0.1)',
+                        borderWidth: 1,
+                        titleColor: '#94a3b8',
+                        bodyColor: '#e2e8f0',
+                        padding: 10,
+                        callbacks: {
+                            label: ctx => {
+                                const v = parseFloat(ctx.raw);
+                                if (ctx.datasetIndex === 1) {
+                                    return `  Invertido: ${fmtUSD(v)}`;
+                                }
+                                const invested = parseFloat(ctx.chart.data.datasets[1].data[ctx.dataIndex]);
+                                const diff = v - invested;
+                                const sign = diff >= 0 ? '+' : '';
+                                return `  Portfolio: ${fmtUSD(v)}  (${sign}${fmtUSD(diff)})`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: '#4b5563', maxTicksLimit: 7, font: { size: 11 } },
+                        grid: { color: 'rgba(255,255,255,0.03)' },
+                    },
+                    y: {
+                        ticks: { color: '#4b5563', font: { size: 11 }, callback: v => fmtUSD(v) },
+                        grid: { color: 'rgba(255,255,255,0.03)' },
+                    }
+                }
+            }
+        });
+
+        showResults();
+
+    } catch (err) {
+        showError(err.message || 'Error inesperado. Intenta con otro ticker o período.');
+    }
+}
+
+function showLoading() {
+    $('loading').classList.remove('hidden');
+    $('results').classList.add('hidden');
+    $('errorBox').classList.add('hidden');
+    $('calcBtn').disabled = true;
+}
+
+function showResults() {
+    $('loading').classList.add('hidden');
+    $('results').classList.remove('hidden');
+    $('errorBox').classList.add('hidden');
+    $('calcBtn').disabled = false;
+}
+
+function showError(msg) {
+    $('loading').classList.add('hidden');
+    $('results').classList.add('hidden');
+    const e = $('errorBox');
+    e.textContent = '⚠ ' + msg;
+    e.classList.remove('hidden');
+    $('calcBtn').disabled = false;
+}
+</script>
+</body>
+</html>
